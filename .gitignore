@@ -1,0 +1,15 @@
+# secrets — never commit
+secrets.env
+.env
+.env.*
+*.local
+!env.example
+
+# runtime / dependency dirs
+node_modules/
+bun.lock
+auth.json
+models-store.json
+sessions/
+*.bak
+*.bak.*

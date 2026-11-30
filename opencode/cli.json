@@ -1,0 +1,7 @@
+{
+  "theme": {
+    "name": "catppuccin-macchiato",
+    "mode": "dark"
+  },
+  "plugins": ["./herdr-opencode"]
+}

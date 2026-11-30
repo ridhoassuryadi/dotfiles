@@ -1,0 +1,56 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash",
+  "theme": "catppuccin-mocha",
+  "transport": "sse",
+  "cacheWarming": "off",
+  "httpIdleTimeoutMs": 600000,
+  "websocketConnectTimeoutMs": 60000,
+  "retry": {
+    "enabled": true,
+    "maxRetries": 5,
+    "baseDelayMs": 3000,
+    "maxAgentDelayMs": 120000,
+    "provider": {
+      "timeoutMs": 600000,
+      "maxRetries": 0,
+      "maxRetryDelayMs": 120000
+    }
+  },
+  "compaction": {
+    "enabled": true,
+    "modelOverrides": {
+      "opencode-go/deepseek-v4.1-flash": {
+        "reserveTokens": 64000,
+        "keepRecentTokens": 40000
+      }
+    }
+  },
+  "lastChangelogVersion": "1.7.0",
+  "packages": [
+    "npm:pi-web-access",
+    "npm:pi-lens",
+    "npm:pi-simplify",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:@narumitw/pi-plan-mode",
+    "npm:cc-safety-net",
+    "npm:@narumitw/pi-statusline",
+    "npm:@sherif-fanous/pi-catppuccin",
+    "npm:pi-memory",
+    "npm:@tsubus/pi-superpowers",
+    "npm:pi-herdr-agents",
+    "npm:@sonic182/graphmem",
+    "git:github.com/IzumiSy/pi-file-tree-browser",
+    "npm:@ff-labs/pi-fff"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
+    "{\"source\":\"npm:@narumitw/pi-plan-mode\",\"scope\":\"user\"}": "0.63.3",
+    "{\"source\":\"npm:@narumitw/pi-statusline\",\"scope\":\"user\"}": "0.51.6",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-memory\",\"scope\":\"user\"}": "0.4.2",
+    "{\"source\":\"npm:pi-herdr-agents\",\"scope\":\"user\"}": "3.12.1"
+  }
+}

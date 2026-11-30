@@ -1,0 +1,31 @@
+{
+  "herdr": {
+    "backend": "auto"
+  },
+  "status": {
+    "enabled": true
+  },
+  "models": {
+    "default": "opencode-go/deepseek-v4.1-flash",
+    "agents": {}
+  },
+  "persistent": {
+    "maxAgents": 3
+  },
+  "spawning": {
+    "maxDepth": 3
+  },
+  "supervision": {
+    "forcePolling": false,
+    "hangWarningMinutes": 15
+  },
+  "panes": {
+    "mode": "grouped",
+    "direction": "right",
+    "maxPerTab": 4
+  },
+  "guidelines": {
+    "launchRoster": true
+  },
+  "outcomeLedger": true
+}
