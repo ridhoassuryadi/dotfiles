@@ -84,6 +84,12 @@
       export SARU_PATH="$HOME/.saru/bin"
       export PATH="$PATH:$SARU_PATH"
 
+      # Secrets for pi & opencode (never committed; see dotfiles/env.example)
+      # `export` lives inside the file so child processes inherit the variables.
+      if [[ -f "$HOME/.config/dotfiles/secrets.env" ]]; then
+        source "$HOME/.config/dotfiles/secrets.env"
+      fi
+
       # Zellij auto-start
       if [[ -z "$ZELLIJ" ]]; then
         zellij attach -c main options --session-serialization false --on-force-close quit

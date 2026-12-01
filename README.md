@@ -33,12 +33,14 @@ cd dotfiles
 **This repo is public — no credentials are committed.** Configs reference variable
 names only; the values live in `~/.config/dotfiles/secrets.env` (mode 600, gitignored).
 
-| File                     | Syntax                          |
-| ------------------------ | ------------------------------- |
-| `pi/models.json`         | `"apiKey": "${XKIRO_API_KEY}"`  |
-| `opencode/opencode.json` | `"apiKey": "{env:XKIRO_API_KEY}"` |
+| File                     | Syntax                                        |
+| ------------------------ | --------------------------------------------- |
+| `pi/models.json`         | `"apiKey": "${XKIRO_API_KEY}"`                |
+| `opencode/opencode.json` | `"apiKey": "{env:XKIRO_API_KEY}"` + `"env"`   |
 
-Required variables are listed in [`env.example`](env.example):
+Required variables are listed in [`env.example`](env.example). Every line uses
+`export` on purpose: a sourced file without it only sets shell variables, and pi
+and opencode are child processes that would never see them.
 
 ```bash
 cp env.example ~/.config/dotfiles/secrets.env
@@ -46,11 +48,20 @@ chmod 600 ~/.config/dotfiles/secrets.env
 $EDITOR ~/.config/dotfiles/secrets.env
 ```
 
-Load them in your shell (`~/.zshrc`, and `home-manager/modules/zsh.nix` does the same):
+Load them in your shell (already done in `~/.zshrc` and `home-manager/modules/zsh.nix`):
 
 ```bash
 [ -f "$HOME/.config/dotfiles/secrets.env" ] && . "$HOME/.config/dotfiles/secrets.env"
 ```
+
+> A missing variable is silent, not fatal: opencode substitutes an empty string,
+> and pi resolves credentials in this order — `--api-key`, stored `auth.json`
+> (from `/login`), `models.json` `apiKey`, then the provider's own env var. A
+> machine already logged in through `/login` therefore keeps working with the
+> variable unset; a fresh machine needs the variable (or `/login`). Verify with
+> `pi --list-models` — if `xkiro`/`litellm` rows are missing, the credential is
+> unresolved. For opencode, `"env": ["LITELLM_API_KEY"]` is only a fallback — the
+> stored `opencode auth` credential still works when the variable is unset.
 
 Not in the repo, by design:
 

@@ -24,8 +24,12 @@ link() { # link <source> <target>
   local src="$1" dst="$2"
   mkdir -p "$(dirname "$dst")"
   if [[ $MODE == copy ]]; then
-    if cmp -s "$src" "$dst"; then echo "ok    $dst"; return; fi
+    if [[ -e "$dst" ]] && cmp -s "$src" "$dst"; then echo "ok    $dst"; return; fi
     [[ $DRY_RUN -eq 1 ]] && { echo "would copy $src -> $dst"; return; }
+    if [[ -e "$dst" ]]; then
+      mv "$dst" "$dst.bak.$STAMP"
+      echo "bak   $dst -> $dst.bak.$STAMP"
+    fi
     cp "$src" "$dst"
     echo "copy  $src -> $dst"
     return

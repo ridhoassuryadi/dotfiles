@@ -219,14 +219,16 @@
         "stealth/big-pickle": {
           "name": "Big Pickle (Free)"
         }
-      }
+      },
+      "env": [
+        "XKIRO_API_KEY"
+      ]
     },
     "litellm": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiteLLM",
       "options": {
-        "baseURL": "https://litellm.redant-dev.com/v1",
-        "apiKey": "{env:LITELLM_API_KEY}"
+        "baseURL": "https://litellm.redant-dev.com/v1"
       },
       "models": {
         "google/gemini-3.6-flash": {
@@ -1504,7 +1506,10 @@
             "output": 3072
           }
         }
-      }
+      },
+      "env": [
+        "LITELLM_API_KEY"
+      ]
     }
   }
 }
