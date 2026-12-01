@@ -68,3 +68,15 @@ Not in the repo, by design:
 - `~/.pi/agent/auth.json` — pi `/login` credentials
 - `~/.pi/agent/models-store.json`, `sessions/`, `memory/` — runtime state
 - `~/.local/share/opencode/auth.json`, `opencode.db` — opencode credentials + history
+
+## Loop protocol
+
+`pi/skills/loop-protocol.md` + `pi/prompts/loop.md` turn multi-step work into a
+bounded loop: contract (goal, exit criteria as commands, verification command,
+`maxIterations`) → plan → act → verify (repo check + `lens_diagnostics`) →
+decide. Force it with `/loop <goal>`.
+
+It is advisory, not enforced: it stops on green, on budget exhaustion, or on an
+environmental blocker, and never claims done without command output. Its stop
+conditions are what keep an "iterate until it passes" loop from turning into an
+unbounded retry against a blocker such as a denied command or a dead key.
