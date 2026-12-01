@@ -68,6 +68,10 @@
       # Code Editor
       export PATH="$PATH:$HOME/.codeium/windsurf/bin"
 
+      # opencode installs itself into ~/.opencode/bin (not on PATH by default;
+      # herdr resolves the binary itself, a plain shell does not)
+      export PATH="$PATH:$HOME/.opencode/bin"
+
       # Android
       export ANDROID_HOME="$HOME/Library/Android/sdk"
       export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/tools:$ANDROID_HOME/tools/bin:$ANDROID_HOME/emulator"
