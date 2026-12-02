@@ -1,21 +1,31 @@
 #!/usr/bin/env bash
-# Link pi & opencode configs from this repo into place, then seed the secrets file.
+# Link pi & opencode configs from this repo into place, or pull the live ones back in.
 # Safe to re-run. Existing real files are backed up to <file>.bak.<timestamp>.
-#   ./install.sh            symlink (single source of truth in the repo)
-#   ./install.sh --copy     one-way copy (pi rewrites settings.json, so no dirty tree)
-#   ./install.sh --dry-run  print what would happen
+#   ./install.sh              symlink (single source of truth in the repo)
+#   ./install.sh --copy       one-way copy repo -> live (pi rewrites settings.json)
+#   ./install.sh --sync       live -> repo, with literal credentials redacted
+#   ./install.sh --dry-run    print what would happen
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 SECRETS="$HOME/.config/dotfiles/secrets.env"
+PI="$HOME/.pi/agent"
+OC="$HOME/.config/opencode"
 DRY_RUN=0
-MODE=link            # link | copy
+MODE=symlink         # symlink | copy | sync
+
+PI_FILES=(settings.json models.json package.json herdr-agents/config.json)
+PI_DIRS=(agents prompts skills extensions)
+OC_FILES=(opencode.json tui.jsonc cli.json package.json package-lock.json herdr-tui-session.js)
+OC_DIRS=(plugins herdr-opencode)
+
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --copy) MODE=copy ;;
-    -h|--help) sed -n '2,4p' "$0"; exit 0 ;;
+    --sync) MODE=sync ;;
+    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -48,30 +58,93 @@ link() { # link <source> <target>
   echo "link  $dst -> $src"
 }
 
-echo "==> pi ($HOME/.pi/agent)"
-PI="$HOME/.pi/agent"
-for f in settings.json models.json package.json; do
-  link "$ROOT/pi/$f" "$PI/$f"
-done
-link "$ROOT/pi/herdr-agents/config.json" "$PI/herdr-agents/config.json"
-for d in agents prompts skills extensions; do
-  for f in "$ROOT/pi/$d"/*; do
-    [[ -e "$f" ]] || continue
-    link "$f" "$PI/$d/$(basename "$f")"
+# ---------------------------------------------------------------- push: repo -> live
+push_configs() {
+  echo "==> pi ($PI)"
+  for f in "${PI_FILES[@]}"; do link "$ROOT/pi/$f" "$PI/$f"; done
+  for d in "${PI_DIRS[@]}"; do
+    for f in "$ROOT/pi/$d"/*; do
+      [[ -e "$f" ]] || continue
+      link "$f" "$PI/$d/$(basename "$f")"
+    done
   done
-done
 
-echo "==> opencode ($HOME/.config/opencode)"
-OC="$HOME/.config/opencode"
-for f in opencode.json tui.jsonc cli.json package.json package-lock.json herdr-tui-session.js; do
-  link "$ROOT/opencode/$f" "$OC/$f"
-done
-for d in plugins herdr-opencode; do
-  for f in "$ROOT/opencode/$d"/*; do
-    [[ -e "$f" ]] || continue
-    link "$f" "$OC/$d/$(basename "$f")"
+  echo "==> opencode ($OC)"
+  for f in "${OC_FILES[@]}"; do link "$ROOT/opencode/$f" "$OC/$f"; done
+  for d in "${OC_DIRS[@]}"; do
+    for f in "$ROOT/opencode/$d"/*; do
+      [[ -e "$f" ]] || continue
+      link "$f" "$OC/$d/$(basename "$f")"
+    done
   done
-done
+}
+
+# ---------------------------------------------------------------- pull: live -> repo
+# Every source is staged and redacted first; if any credential cannot be rewritten
+# the run aborts before the repo is touched, because this repo is public.
+sync_configs() {
+  local stage
+  local -a sources=() targets=() stages=()
+  stage="$(mktemp -d)"
+  trap 'rm -rf "$stage"' RETURN
+
+  # Stage every source under a unique name: pi and opencode both ship a
+  # package.json / package-lock.json, and a shared basename would let one
+  # silently overwrite the other.
+  add_case() {
+    [[ -f "$1" ]] || { echo "skip  $1 (missing)"; return; }
+    sources+=("$1")
+    targets+=("$2")
+    stages+=("$stage/${#sources[@]}.$(basename "$1")")
+  }
+
+  add_case "$PI/settings.json" "$ROOT/pi/settings.json"
+  add_case "$PI/models.json" "$ROOT/pi/models.json"
+  add_case "$PI/package.json" "$ROOT/pi/package.json"
+  add_case "$PI/herdr-agents/config.json" "$ROOT/pi/herdr-agents/config.json"
+  for d in "${PI_DIRS[@]}"; do
+    for f in "$PI/$d"/*; do
+      add_case "$f" "$ROOT/pi/$d/$(basename "$f")"
+    done
+  done
+  for f in "${OC_FILES[@]}"; do add_case "$OC/$f" "$ROOT/opencode/$f"; done
+  for d in "${OC_DIRS[@]}"; do
+    for f in "$OC/$d"/*; do
+      add_case "$f" "$ROOT/opencode/$d/$(basename "$f")"
+    done
+  done
+
+  local i staged failed=0
+  for i in "${!sources[@]}"; do cp "${sources[$i]}" "${stages[$i]}"; done
+
+  echo "==> redacting credentials"
+  for i in "${!sources[@]}"; do
+    python3 "$ROOT/scripts/redact-secrets.py" "${stages[$i]}" || failed=1
+  done
+  if [[ $failed -ne 0 ]]; then
+    echo "aborted: a credential could not be redacted; nothing was copied" >&2
+    return 1
+  fi
+
+  echo "==> copying into the repo"
+  local target
+  for i in "${!sources[@]}"; do
+    target="${targets[$i]}"
+    staged="${stages[$i]}"
+    if [[ -f "$target" ]] && cmp -s "$staged" "$target"; then echo "ok    $target"; continue; fi
+    [[ $DRY_RUN -eq 1 ]] && { echo "would sync ${sources[$i]} -> $target"; continue; }
+    mkdir -p "$(dirname "$target")"
+    cp "$staged" "$target"
+    echo "sync  $target"
+  done
+}
+
+if [[ $MODE == sync ]]; then
+  sync_configs
+  exit 0
+fi
+
+push_configs
 
 echo "==> secrets"
 if [[ -f "$SECRETS" ]]; then

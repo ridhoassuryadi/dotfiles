@@ -22,6 +22,7 @@ cd dotfiles
 ./install.sh --dry-run   # preview
 ./install.sh             # symlink pi & opencode configs
 ./install.sh --copy      # copy instead of symlink (pi rewrites settings.json itself)
+./install.sh --sync      # pull the live configs back into this repo
 ```
 
 > `pi` mutates `~/.pi/agent/settings.json` (changelog versions, packages), so with
@@ -68,6 +69,25 @@ Not in the repo, by design:
 - `~/.pi/agent/auth.json` — pi `/login` credentials
 - `~/.pi/agent/models-store.json`, `sessions/`, `memory/` — runtime state
 - `~/.local/share/opencode/auth.json`, `opencode.db` — opencode credentials + history
+
+## Syncing back (`--sync`)
+
+`./install.sh --sync` copies the live `~/.pi/agent` and `~/.config/opencode`
+configs into `pi/` and `opencode/`. Because this repo is public, every staged
+file passes through [`scripts/redact-secrets.py`](scripts/redact-secrets.py)
+first, which rewrites a literal credential into an env placeholder:
+
+```text
+providers.xkiro.apiKey        "sk-xt-…"  ->  "${XKIRO_API_KEY}"
+provider.<id>.options.apiKey  "0x…"      ->  "{env:<ID>_API_KEY}"
+```
+
+If a credential turns up in a file the script cannot rewrite, the run aborts
+before anything is copied. Values already using `${VAR}` / `{env:VAR}` /
+`!command` / `ollama` are left alone.
+
+Runtime state is never synced: `auth.json`, `models-store.json`, `sessions/`,
+`memory/`, `npm/`, `node_modules/`, `herdr-agents/outcomes.jsonl`.
 
 ## Loop protocol
 
